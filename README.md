@@ -4,7 +4,7 @@ My [pi](https://github.com/earendil-works/pi) agent directory (`~/.pi/agent`): a
 
 ## Models
 
-- **Default:** `lmstudio/local`, an alias defined once in `models.json` that LM Studio (`localhost:1234`) serves as the model in its `samplingParams.model` (currently `qwen/qwen3.8-27b`). Everything else (default model, memory observer, router `local` tier, `scout.local`) refers to `lmstudio/local`. To switch local models, edit only that entry: `samplingParams.model`, `name`, `contextWindow` (= the context length LM Studio loads it with), `reasoning`, `input`.
+- **Default:** `lmstudio/local`, an alias defined once in `models.json` that LM Studio (`localhost:1234`) serves as the model in its `samplingParams.model` (currently `thinkingmachines/inkling-2-mini`). Everything else (default model, memory observer, router `local` tier, `scout.local`) refers to `lmstudio/local`. To switch local models, edit only that entry: `samplingParams.model`, `name`, `contextWindow` (= the context length LM Studio loads it with), `reasoning`, `input`.
 - **Cloud:** GitHub Copilot (Claude, GPT); per-model thinking levels in `settings.json`.
 - **Router tiers** (`router.json`, used by the `delegate` tool): `local` → `lmstudio/local`, `copilot` → Claude Opus via Copilot, `claude` → Claude Code CLI (`opus`, read-only tools).
 

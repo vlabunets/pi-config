@@ -2,7 +2,7 @@
 name: scout
 description: Fast codebase recon — explores files, finds patterns, maps architecture
 tools: read, grep, find, ls
-model: lmstudio/qwen/qwen3.8-27b
+model: lmstudio/local
 thinking: low
 system-prompt: append
 auto-exit: true
