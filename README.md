@@ -12,10 +12,11 @@ My [pi](https://github.com/earendil-works/pi) agent directory (`~/.pi/agent`): a
 
 ### Extensions
 
-- `interactive-subagents/` — async, interactive subagents in Rex / tmux panes; vendored from [pi-interactive-subagents](https://github.com/amosblomqvist/pi-interactive-subagents) with local changes (Rex integration, custom loadouts)
+- `interactive-subagents/` — async, interactive subagents in Rex / tmux panes; vendored from [pi-interactive-subagents](https://github.com/amosblomqvist/pi-interactive-subagents) with local changes (Rex integration, custom loadouts, subagent cost counted in the parent session)
 - `observational-memory/` — tiered session memory with deterministic compaction (`/om on`); vendored from [pi-observational-memory](https://github.com/amosblomqvist/pi-observational-memory)
 - `prompt-snippets/` — short behavior rules for one message or the whole session: `#tags` with autocomplete, `alt+s` / `/snippets` menu, pins kept per session (system prompt section); project rules from `.pi/snippets/` in trusted projects
 - `router/` — `delegate` tool routing isolated tasks across `local`, `copilot`, and `claude` tiers
+- `custom-header.ts` — startup header with the pi logo; `/builtin-header` restores pi's own
 - `tokyo-footer.ts` — custom Tokyo Night footer with context/cost stats and GitHub Copilot premium quota
 
 ### Skills
@@ -50,7 +51,7 @@ atlassian, figma, sonarqube (local jar in `mcp-servers/sonarqube/`, read-only), 
 - `npm:pi-ask-user` — `ask_user` tool: questions with single/multi-select and free-form answers
 - `npm:cc-safety-net` — blocks destructive commands and secret-file access before a tool call runs; `/cc-safety-net` explains blocks, `npx cc-safety-net gui` tunes the rules
 - `npm:@dietrichgebert/ponytail` — "lazy senior dev" rules (write less code, reuse what exists) added to the system prompt; on by default in `full` mode. `/ponytail off|lite|full|ultra` per session, `/ponytail default <mode>` to persist (`~/.config/ponytail/config.json`); also `/ponytail-review`, `-audit`, `-debt`, `-gain`, `-help`
-- `npm:pi-lens` — LSP, linters and type-checkers run on every edit; blocking findings come back in the tool result. Auto-format and autofix are off globally in `~/.pi-lens/config.json` (not committed; a repo's `.pi-lens.json` can re-enable them). Tools it needs are auto-installed into `~/.pi-lens/`. `/lens-health`, `/lens-tools`, `/lens-toggle`
+- `npm:pi-lens` — LSP, linters and type-checkers run on every edit; blocking findings come back in the tool result. Auto-format, autofix and the on-edit test runner are off globally in `~/.pi-lens/config.json` (not committed; a repo's `.pi-lens.json` can re-enable the first two). The test runner calls vitest directly, which fails every Angular `TestBed` spec. Tools it needs are auto-installed into `~/.pi-lens/`. `/lens-health`, `/lens-tools`, `/lens-toggle`
 
 ## Setup
 

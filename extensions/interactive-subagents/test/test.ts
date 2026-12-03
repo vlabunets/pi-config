@@ -28,6 +28,7 @@ import {
   copySessionFile,
   mergeNewEntries,
   seedSubagentSessionFile,
+  summarizeRunUsage,
   summarizeSessionStats,
 } from "../pi-extension/subagents/session.ts";
 
@@ -676,6 +677,52 @@ describe("session.ts", () => {
 
     it("returns null for an unreadable file", () => {
       assert.equal(summarizeSessionStats(join(dir, "does-not-exist.jsonl")), null);
+    });
+  });
+
+  describe("summarizeRunUsage", () => {
+    const usage = (input: number, total: number) => ({
+      input, output: 1, cacheRead: 2, cacheWrite: 3, totalTokens: input + 6,
+      cost: { input: total, output: 0, cacheRead: 0, cacheWrite: 0, total },
+    });
+    const assistant = (id: string, model: string, u: object) => ({
+      type: "message", id, parentId: null,
+      message: { role: "assistant", provider: "p", model, content: [], usage: u },
+    });
+
+    it("counts only entries added by this run", () => {
+      const file = createSessionFile(dir, [
+        SESSION_HEADER,
+        assistant("old", "m", usage(1000, 5)),
+        assistant("new", "m", usage(10, 0.5)),
+      ]);
+      const [record, ...rest] = summarizeRunUsage(file, 2);
+      assert.equal(rest.length, 0);
+      assert.equal(record.usage.input, 10);
+      assert.equal(record.usage.totalTokens, 16);
+      assert.equal(record.usage.cost.total, 0.5);
+      assert.deepEqual(summarizeRunUsage(file, 3), []);
+    });
+
+    it("groups by model and includes compactions, tool results and nested usage", () => {
+      const file = createSessionFile(dir, [
+        SESSION_HEADER,
+        { type: "model_change", id: "mc", parentId: null, provider: "p", modelId: "m" },
+        { type: "compaction", id: "c", parentId: null, summary: "s", usage: usage(1, 1) },
+        assistant("a", "m", usage(10, 2)),
+        { type: "message", id: "t", parentId: "a", message: { role: "toolResult", content: [], usage: usage(100, 4) } },
+        { type: "usage", id: "u", parentId: "t", kind: "subagent", provider: "q", model: "n", usage: usage(7, 8) },
+      ]);
+      const records = summarizeRunUsage(file, 2);
+      assert.deepEqual(
+        records.map((r) => [r.provider, r.model, r.usage.input, r.usage.cost.total]),
+        [["p", "m", 111, 7], ["q", "n", 7, 8]],
+      );
+    });
+
+    it("skips messages without usage", () => {
+      const file = createSessionFile(dir, [SESSION_HEADER, USER_MSG, ASSISTANT_MSG]);
+      assert.deepEqual(summarizeRunUsage(file, 0), []);
     });
   });
 });

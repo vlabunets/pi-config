@@ -623,3 +623,77 @@ export function summarizeSessionStats(sessionFile: string): SessionStats | null 
 
   return stats;
 }
+
+/** Token and cost totals in the shape pi stores on messages and usage entries. */
+export interface RunUsage {
+  provider: string;
+  model: string;
+  usage: {
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    totalTokens: number;
+    cost: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number };
+  };
+}
+
+/**
+ * Sum what one subagent run used, per model, for `pi.appendUsage()` in the parent.
+ *
+ * Only entries after `afterLine` count: a forked session starts with a copy of
+ * the parent's history and a resumed one keeps its earlier runs, and both are
+ * already in the parent's totals. Covers everything pi itself counts: assistant
+ * messages, tool results, compaction and branch summaries, and usage entries
+ * (cache warming, and the subagent's own subagents).
+ */
+export function summarizeRunUsage(sessionFile: string, afterLine: number): RunUsage[] {
+  const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const totals = new Map<string, RunUsage>();
+  // Compactions and tool results name no model; they count for the current one.
+  let provider = "unknown";
+  let model = "unknown";
+
+  getNewEntries(sessionFile, 0).forEach((entry, index) => {
+    const e = entry as Record<string, any>;
+    const message = e.type === "message" ? e.message : undefined;
+    if (e.type === "model_change") {
+      provider = e.provider ?? provider;
+      model = e.modelId ?? model;
+    } else if (message?.role === "assistant") {
+      provider = message.provider ?? provider;
+      model = message.model ?? model;
+    }
+    if (index < afterLine) return;
+
+    const usage = message ? message.usage : e.usage;
+    if (!usage || typeof usage !== "object") return;
+    const source =
+      e.type === "usage" ? { provider: e.provider, model: e.model } : { provider, model };
+
+    const key = JSON.stringify([source.provider, source.model]);
+    let total = totals.get(key);
+    if (!total) {
+      total = {
+        ...source,
+        usage: {
+          input: 0,
+          output: 0,
+          cacheRead: 0,
+          cacheWrite: 0,
+          totalTokens: 0,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        },
+      };
+      totals.set(key, total);
+    }
+    for (const field of ["input", "output", "cacheRead", "cacheWrite", "totalTokens"] as const) {
+      total.usage[field] += num(usage[field]);
+    }
+    for (const field of ["input", "output", "cacheRead", "cacheWrite", "total"] as const) {
+      total.usage.cost[field] += num(usage.cost?.[field]);
+    }
+  });
+
+  return [...totals.values()].filter((t) => t.usage.totalTokens > 0 || t.usage.cost.total > 0);
+}

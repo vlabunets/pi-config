@@ -36,6 +36,7 @@ import {
   registerName,
   resolveNameInRegistry,
   seedSubagentSessionFile,
+  summarizeRunUsage,
   summarizeSessionStats,
   writeSubagentLoadout,
   type SessionStats,
@@ -611,6 +612,8 @@ interface RunningSubagent {
   surface: string;
   startTime: number;
   sessionFile: string;
+  /** Session lines that existed before this run (fork copy, earlier runs). */
+  entryCountBefore?: number;
   launchScriptFile?: string;
   activityFile?: string;
   activity?: SubagentActivityState;
@@ -1151,6 +1154,7 @@ export const __test__ = {
   formatContextUsage,
   contextWindowFor,
   formatUsageSegments,
+  recordRunUsage,
   widgetIcon,
 };
 
@@ -1223,6 +1227,7 @@ async function launchSubagent(
       childCwd: targetCwdForSession,
     });
   }
+  const entryCountBefore = countSessionEntryLines(subagentSessionFile);
 
   const activityFile = getSubagentActivityFile(artifactDir, id);
   mkdirSync(dirname(activityFile), { recursive: true });
@@ -1453,6 +1458,7 @@ async function launchSubagent(
     surface,
     startTime,
     sessionFile: subagentSessionFile,
+    entryCountBefore,
     launchScriptFile,
     activityFile,
     interactive: effectiveInteractive,
@@ -1653,6 +1659,22 @@ async function watchSubagent(
   }
 }
 
+/**
+ * Add a finished run's tokens and cost to the parent session, so the footer and
+ * `/session` totals include it. Claude Code runs have no pi session to read.
+ */
+function recordRunUsage(pi: Pick<ExtensionAPI, "appendUsage">, running: RunningSubagent): void {
+  if (running.cli === "claude" || !existsSync(running.sessionFile)) return;
+  try {
+    for (const record of summarizeRunUsage(running.sessionFile, running.entryCountBefore ?? 0)) {
+      pi.appendUsage({ kind: "subagent", ...record, note: running.name });
+    }
+  } catch {
+    // Accounting must never block the result: the session file may be unreadable,
+    // or this pi instance stale after /new or /reload.
+  }
+}
+
 export default function subagentsExtension(pi: ExtensionAPI) {
   latestPi = pi;
   // Capture the UI context for widget updates
@@ -1840,6 +1862,7 @@ export default function subagentsExtension(pi: ExtensionAPI) {
         watchSubagent(running, watcherAbort.signal)
           .then((result) => {
             updateWidget(); // reflect removal from Map immediately
+            recordRunUsage(pi, running);
 
             const presentation = resolveResultPresentation(result, running.name);
 
@@ -2255,6 +2278,7 @@ export default function subagentsExtension(pi: ExtensionAPI) {
           surface,
           startTime,
           sessionFile: sessionPath,
+          entryCountBefore,
           launchScriptFile,
           activityFile,
           interactive,
@@ -2274,6 +2298,7 @@ export default function subagentsExtension(pi: ExtensionAPI) {
         watchSubagent(running, watcherAbort.signal)
           .then((result) => {
             updateWidget();
+            recordRunUsage(pi, running);
 
             const allEntries = getNewEntries(sessionPath, entryCountBefore);
             const summary = findLastAssistantMessage(allEntries) ??

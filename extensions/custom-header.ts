@@ -25,21 +25,21 @@ function buildHeader(theme: Theme): string {
 	// ── Logo ──────────────────────────────────────────────
 	// Change this to whatever you want as the title line.
 
-	const ascii_art_2 = [
-		"   ███████████████████████████╗  ",
-		"   ╚══██████╔════════██████╔══╝  ",
-		"      ██████║        ██████║     ",
-		"      ██████║        ██████║     ",
-		"      ██████║        ██████║     ",
-		"      ██████║        ██████║     ",
-		"      ██████║        ██████║     ",
-		"      ██████║        ██████║     ",
-		"   ████████████╗  ████████████╗  ",
-		"   ╚═══════════╝  ╚═══════════╝  ",
-	].map(line => theme.bold(theme.fg("success", line))).join("\n");
+	// The pi logo from the docs: a 4x4 grid, one "#" per filled square.
+	const LOGO_GRID = [
+		"### ",
+		"# # ",
+		"## #",
+		"#  #",
+	];
+	// Terminal cells are about twice as tall as wide: 4 columns x 2 rows is a square.
+	const logoArt = LOGO_GRID.flatMap((row) => {
+		const line = "   " + [...row].map((c) => (c === "#" ? "████" : "    ")).join("");
+		return [line, line];
+	}).map((line) => theme.fg("text", line)).join("\n");
 
 	const logo =
-		"\n" + ascii_art_2 + "\n\n" +
+		"\n" + logoArt + "\n\n" +
 		theme.bold(theme.fg("accent", "pi")) +
 		theme.fg("dim", ` v${VERSION}`);
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.8.0",
   "theme": "dark",
   "defaultProvider": "lmstudio",
   "defaultModel": "local",
@@ -27,7 +27,7 @@
   "extensionChangelogVersions": {
     "{\"source\":\"git:github.com/MasuRii/pi-session-cleanup\",\"scope\":\"user\"}": "1.2.0",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
-    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.2"
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3"
   },
   "observational-memory": {
     "models": {
